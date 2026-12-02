@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบค้นหาเกียรติบัตรออนไลน์ | กุดแฮด DINO RUN 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+    }
+    .font-sarabun {
+      font-family: 'Sarabun', sans-serif;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-950 via-purple-900 to-sky-900 text-slate-800 antialiased selection:bg-amber-300 selection:text-indigo-950">
+
+  <!-- แถบแจ้งเตือน (Custom Toast Notification แทน alert) -->
+  <div id="toastBox" class="fixed top-5 right-5 z-50 hidden transform transition-all duration-300">
+    <div id="toastContent" class="flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl border text-sm font-medium bg-white text-slate-800 border-slate-200">
+      <span id="toastIcon" class="text-lg">✅</span>
+      <span id="toastText">แจ้งเตือน</span>
+    </div>
+  </div>
+
+  <!-- ส่วนหัวของเว็บไซต์ -->
+  <header class="pt-8 pb-6 px-4 text-center text-white relative overflow-hidden">
+    <div class="max-w-4xl mx-auto relative z-10">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-amber-300 text-xs sm:text-sm font-semibold mb-3 shadow-lg">
+        <span>🦖</span>
+        <span>วิ่งสนุก สุขภาพดี ที่กุดแฮด • 5 KM FUN RUN</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight drop-shadow-md">
+        ระบบค้นหาและดาวน์โหลดเกียรติบัตรออนไลน์
+      </h1>
+      <p class="mt-2 text-sky-200 text-sm sm:text-base max-w-2xl mx-auto">
+        <strong class="text-amber-300">“กุดแฮด DINO RUN 2026”</strong><br class="sm:hidden">
+        กองทุนหลักประกันสุขภาพเทศบาลตำบลกุดแฮด
+      </p>
+    </div>
+  </header>
+
+  <!-- เนื้อหาหลัก -->
+  <main class="max-w-5xl mx-auto px-4 pb-16 space-y-6">
+
+    <!-- การ์ดค้นหารายชื่อ -->
+    <section class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-5 sm:p-8 border border-white/40">
+      <div class="mb-5">
+        <h2 class="text-lg sm:text-xl font-bold text-indigo-950 flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-base">🔍</span>
+          ค้นหารายชื่อผู้เข้าร่วมกิจกรรม
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">กรอกชื่อ-นามสกุล เพื่อแสดงใบประกาศนียบัตร</p>
+      </div>
+
+      <!-- ช่องกรอกคำค้นหา -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <input type="text" id="searchInput"
+            placeholder="พิมพ์ชื่อ-นามสกุล เพื่อค้นหา..."
+            onkeyup="if(event.key==='Enter') searchParticipant()"
+            class="w-full pl-4 pr-10 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 outline-none text-sm sm:text-base transition" />
+          <button onclick="clearSearch()" id="clearBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+            ✕
+          </button>
+        </div>
+        <button onclick="searchParticipant()"
+          class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-500/30 active:scale-[0.99] transition cursor-pointer flex items-center justify-center gap-2">
+          <span>ค้นหาเกียรติบัตร</span>
+        </button>
+      </div>
+
+      <!-- ข้อความสถานะ -->
+      <div id="statusBar" class="mt-4 text-xs sm:text-sm text-slate-600 font-medium flex items-center gap-2">
+        <span id="statusDot" class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+        <span id="statusText">กรุณาตั้งค่า Google Apps Script URL ที่ปุ่มด้านบน หรือพิมพ์ค้นหารายชื่อ</span>
+      </div>
+
+      <!-- รายการผลลัพธ์การค้นหา -->
+      <div id="resultList" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ส่วนแสดงเกียรติบัตรจริงและปุ่มดาวน์โหลด (แสดงเมื่อเลือกรายชื่อแล้ว) -->
+    <section id="previewSection" class="hidden bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-5 sm:p-8 border border-white/40 transition-all">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold mb-1">
+            เกียรติบัตรออนไลน์พร้อมดาวน์โหลด
+          </span>
+          <h2 id="previewRunnerName" class="text-lg sm:text-2xl font-extrabold text-indigo-950">
+            -
+          </h2>
+          <p id="previewRunnerMeta" class="text-xs sm:text-sm text-slate-500">
+            -
+          </p>
+        </div>
+
+        <!-- ตัวเลือกสลับใบเกียรติบัตร -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+          <button id="certTabBtn_0" onclick="switchCertificateTemplate(0)"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer">
+            1.ใบเกียรติบัตรประเภททั่วไป
+          </button>
+          <button id="certTabBtn_1" onclick="switchCertificateTemplate(1)"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition cursor-pointer">
+            2.ใบเกียรติบัตรประเภทเข้าเส้นชัย 1 2 3
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="downloadCertificate()"
+            class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/30 active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-2">
+            <span>⬇️</span>
+            <span>ดาวน์โหลดเกียรติบัตร (PNG)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- กล่องแสดง Canvas เกียรติบัตรจริง -->
+      <div id="canvasDropZone" class="relative rounded-2xl overflow-hidden bg-slate-100 border-2 border-slate-200 shadow-inner flex flex-col items-center justify-center min-h-[260px]">
+        <canvas id="certCanvas" class="hidden w-full h-auto"></canvas>
+        <!-- แสดงผลเป็นรูปภาพจริงเพื่อให้มือถือ (iOS/Android/LINE) แตะค้างเพื่อบันทึกรูปลงเครื่องได้ทันที -->
+        <img id="certPreviewImg" alt="เกียรติบัตรออนไลน์ กุดแฮด DINO RUN 2026" class="w-full h-auto block select-none" />
+        <div id="noBgPlaceholder" class="hidden p-8 text-center space-y-3">
+          <div class="text-4xl">🖼️</div>
+          <p class="text-sm font-bold text-slate-700">ยังไม่ได้เชื่อมไฟล์ภาพเกียรติบัตรจริง</p>
+          <p class="text-xs text-slate-500 max-w-md mx-auto">
+            กำลังโหลดภาพพื้นหลังเกียรติบัตรจากระบบอัตโนมัติ กรุณารอสักครู่หรือตรวจสอบลิงก์ภาพพื้นหลังในเมนูตั้งค่า
+          </p>
+        </div>
+      </div>
+
+      <!-- แถบคำแนะนำสำหรับผู้ใช้งานบนมือถือ / เปิดผ่านแอป LINE -->
+      <div class="mt-4 p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-start sm:items-center gap-2">
+          <span class="text-base leading-none mt-0.5 sm:mt-0">📱</span>
+          <span>
+            <strong>เปิดในมือถือ / LINE:</strong> หากกดปุ่มดาวน์โหลดไม่ได้ สามารถ <strong>แตะค้างที่รูปเกียรติบัตรด้านบน</strong> แล้วเลือก <em>“บันทึกรูปภาพ”</em> ลงเครื่องได้ทันที
+          </span>
+        </div>
+        <button type="button" onclick="openImageModal()" class="shrink-0 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition cursor-pointer">
+          เปิดภาพเต็มจอ
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- หน้าต่างแสดงภาพเต็มจอสำหรับกดค้างบันทึกบนมือถือ -->
+  <div id="mobileSaveModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm p-4 flex flex-col items-center justify-center">
+    <div class="max-w-3xl w-full flex flex-col items-center gap-3">
+      <div class="w-full flex items-center justify-between text-white">
+        <span class="text-xs sm:text-sm font-semibold text-amber-300">📱 แตะค้างที่รูปภาพด้านล่าง แล้วเลือก “บันทึกรูปภาพ”</span>
+        <button type="button" onclick="closeImageModal()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">
+          ปิด ✕
+        </button>
+      </div>
+      <img id="modalCertImg" alt="เกียรติบัตรฉบับเต็ม" class="w-full max-h-[78vh] object-contain rounded-xl shadow-2xl bg-white" />
+    </div>
+  </div>
+
+  <footer class="text-center text-sky-200/80 text-xs pb-8 px-4">
+    จัดโดย รพ.สต.บ้านกุดแฮดสามัคคี ร่วมกับ กองทุนหลักประกันสุขภาพเทศบาลตำบลกุดแฮด • โทร. 042-707439
+  </footer>
+
+  <script>
+    // ==========================================
+    // 1. การแจ้งเตือน Toast Notification และฟังก์ชันช่วยเหลือ
+    // ==========================================
+    function showToast(message, icon = "✅") {
+      const box = document.getElementById("toastBox");
+      const text = document.getElementById("toastText");
+      const iconEl = document.getElementById("toastIcon");
+      if (!box || !text || !iconEl) return;
+      text.textContent = message;
+      iconEl.textContent = icon;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add("hidden");
+      }, 3200);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // ==========================================
+    // 2. ตัวแปรสถานะของระบบและการโหลดภาพพื้นหลัง
+    // ==========================================
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyK5lf9qB_Jyqix7RFP8uFVM9TzG5t3L-NWt8SfNWk8o2RL3koBA-_rwnn8wHzpc8fivg/exec";
+    const CERTIFICATE_TEMPLATES = [
+      {
+        id: "cert_1",
+        label: "1.ใบเกียรติบัตรประเภททั่วไป",
+        url: "https://drive.google.com/file/d/1DT5IarLfeKcWwqHishOWbms08G3nlevG/view?usp=sharing"
+      },
+      {
+        id: "cert_2",
+        label: "2.ใบเกียรติบัตรประเภทเข้าเส้นชัย 1 2 3",
+        url: "https://drive.google.com/file/d/1ONBPjrwTvE2y6YlOn-uf36FM7gf3Zs8e/view?usp=sharing"
+      }
+    ];
+    const DEFAULT_CERT_BG_URL = CERTIFICATE_TEMPLATES[0].url;
+
+    let appsScriptUrl = DEFAULT_APPS_SCRIPT_URL;
+    let savedBgUrl = DEFAULT_CERT_BG_URL;
+    let activeTemplateIndex = 0;
+    let templateImages = [null, null];
+    let defaultTemplateImage = null;
+    let customBgImage = null;
+    let currentRunner = null;
+    let lastSearchResults = [];
+
+    let textSettings = {
+      yPercent: 39.5,
+      sizeScale: 80,
+      color: "#1e1b4b",
+      awardXPercent: 42.5,
+      awardYPercent: 47.5,
+      ageXPercent: 75.0,
+      ageYPercent: 47.5,
+      metaSizeScale: 90
+    };
+
+    try {
+      const storedScriptUrl = localStorage.getItem("dino_run_script_url");
+      if (storedScriptUrl && storedScriptUrl.trim()) {
+        appsScriptUrl = storedScriptUrl.trim();
+      }
+      const storedBgUrl = localStorage.getItem("dino_run_bg_url");
+      if (storedBgUrl && storedBgUrl.trim()) {
+        savedBgUrl = storedBgUrl.trim();
+      }
+    } catch (err) {
+      // ข้ามหากเข้าถึง localStorage ไม่ได้ในบางเบราว์เซอร์
+    }
+
+    function normalizeImageUrl(url) {
+      if (!url) return "";
+      const trimmed = url.trim();
+      const driveMatch =
+        trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+        trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
+        trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (driveMatch && driveMatch[1]) {
+        return `https://lh3.googleusercontent.com/d/${driveMatch[1]}`;
+      }
+      return trimmed;
+    }
+
+    function loadBackgroundFromUrl(url, notify = false, templateIndex = 0) {
+      const normalized = normalizeImageUrl(url);
+      if (!normalized) return;
+
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = function() {
+          templateImages[templateIndex] = img;
+          if (templateIndex === activeTemplateIndex) {
+            defaultTemplateImage = img;
+            if (!customBgImage && currentRunner) {
+              renderCertificate(currentRunner);
+            }
+          }
+          if (notify) {
+            showToast("โหลดภาพพื้นหลังเกียรติบัตรจากลิงก์เรียบร้อยแล้ว!", "🖼️");
+          }
+        };
+        img.onerror = function() {
+          if (notify) {
+            showToast("ไม่สามารถโหลดภาพจากลิงก์นี้ได้ กรุณาตรวจสอบสิทธิ์การแชร์ลิงก์", "⚠️");
+          }
+        };
+        img.src = normalized;
+      } catch (err) {
+        if (notify) {
+          showToast("เกิดข้อผิดพลาดระหว่างโหลดภาพพื้นหลัง", "⚠️");
+        }
+      }
+    }
+
+    function switchCertificateTemplate(index) {
+      if (index < 0 || index >= CERTIFICATE_TEMPLATES.length) return;
+      activeTemplateIndex = index;
+      customBgImage = null;
+
+      CERTIFICATE_TEMPLATES.forEach((_, idx) => {
+        const btn = document.getElementById(`certTabBtn_${idx}`);
+        if (!btn) return;
+        if (idx === index) {
+          btn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition cursor-pointer";
+        } else {
+          btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-white transition cursor-pointer";
+        }
+      });
+
+      if (templateImages[index]) {
+        defaultTemplateImage = templateImages[index];
+        if (currentRunner) renderCertificate(currentRunner);
+      } else {
+        loadBackgroundFromUrl(CERTIFICATE_TEMPLATES[index].url, false, index);
+      }
+    }
+
+    function initCertificateBackground() {
+      try {
+        const savedCustomBg = localStorage.getItem("dino_run_custom_bg");
+        if (savedCustomBg) {
+          const savedImg = new Image();
+          savedImg.onload = function() {
+            customBgImage = savedImg;
+            if (currentRunner) renderCertificate(currentRunner);
+          };
+          savedImg.src = savedCustomBg;
+        }
+      } catch (err) {
+        // ข้ามหากเข้าถึง localStorage ไม่ได้
+      }
+
+      CERTIFICATE_TEMPLATES.forEach((tpl, idx) => {
+        const urlToLoad = (idx === 0 && savedBgUrl) ? savedBgUrl : tpl.url;
+        loadBackgroundFromUrl(urlToLoad, false, idx);
+      });
+    }
+
+    // ==========================================
+    // 3. การตั้งค่าตัวอักษร
+    // ==========================================
+    function updateTextTuning() {
+      const ySlider = document.getElementById("nameYSlider");
+      const sizeSlider = document.getElementById("nameSizeSlider");
+      const colorPicker = document.getElementById("nameColorPicker");
+      const awardXSlider = document.getElementById("awardXSlider");
+      const awardYSlider = document.getElementById("awardYSlider");
+      const ageXSlider = document.getElementById("ageXSlider");
+      const ageYSlider = document.getElementById("ageYSlider");
+      const metaSizeSlider = document.getElementById("metaSizeSlider");
+
+      const yVal = ySlider ? parseFloat(ySlider.value) : textSettings.yPercent;
+      const sizeVal = sizeSlider ? parseInt(sizeSlider.value, 10) : textSettings.sizeScale;
+      const colorVal = colorPicker ? colorPicker.value : textSettings.color;
+      const awardXVal = awardXSlider ? parseFloat(awardXSlider.value) : textSettings.awardXPercent;
+      const awardYVal = awardYSlider ? parseFloat(awardYSlider.value) : textSettings.awardYPercent;
+      const ageXVal = ageXSlider ? parseFloat(ageXSlider.value) : textSettings.ageXPercent;
+      const ageYVal = ageYSlider ? parseFloat(ageYSlider.value) : textSettings.ageYPercent;
+      const metaSizeVal = metaSizeSlider ? parseInt(metaSizeSlider.value, 10) : textSettings.metaSizeScale;
+
+      textSettings = {
+        yPercent: yVal,
+        sizeScale: sizeVal,
+        color: colorVal,
+        awardXPercent: awardXVal,
+        awardYPercent: awardYVal,
+        ageXPercent: ageXVal,
+        ageYPercent: ageYVal,
+        metaSizeScale: metaSizeVal
+      };
+
+      if (document.getElementById("nameYVal")) document.getElementById("nameYVal").textContent = `${yVal.toFixed(1)}%`;
+      if (document.getElementById("nameSizeVal")) document.getElementById("nameSizeVal").textContent = `${sizeVal}%`;
+      if (document.getElementById("awardXVal")) document.getElementById("awardXVal").textContent = `${awardXVal.toFixed(1)}%`;
+      if (document.getElementById("awardYVal")) document.getElementById("awardYVal").textContent = `${awardYVal.toFixed(1)}%`;
+      if (document.getElementById("ageXVal")) document.getElementById("ageXVal").textContent = `${ageXVal.toFixed(1)}%`;
+      if (document.getElementById("ageYVal")) document.getElementById("ageYVal").textContent = `${ageYVal.toFixed(1)}%`;
+      if (document.getElementById("metaSizeVal")) document.getElementById("metaSizeVal").textContent = `${metaSizeVal}%`;
+
+      if (currentRunner) renderCertificate(currentRunner);
+    }
+
+    function resetTextTuning() {
+      textSettings = {
+        yPercent: 39.5,
+        sizeScale: 80,
+        color: "#1e1b4b",
+        awardXPercent: 42.5,
+        awardYPercent: 47.5,
+        ageXPercent: 75.0,
+        ageYPercent: 47.5,
+        metaSizeScale: 90
+      };
+      if (document.getElementById("nameYSlider")) document.getElementById("nameYSlider").value = 39.5;
+      if (document.getElementById("nameSizeSlider")) document.getElementById("nameSizeSlider").value = 80;
+      if (document.getElementById("nameColorPicker")) document.getElementById("nameColorPicker").value = "#1e1b4b";
+      if (document.getElementById("awardXSlider")) document.getElementById("awardXSlider").value = 42.5;
+      if (document.getElementById("awardYSlider")) document.getElementById("awardYSlider").value = 47.5;
+      if (document.getElementById("ageXSlider")) document.getElementById("ageXSlider").value = 75.0;
+      if (document.getElementById("ageYSlider")) document.getElementById("ageYSlider").value = 47.5;
+      if (document.getElementById("metaSizeSlider")) document.getElementById("metaSizeSlider").value = 90;
+      if (document.getElementById("nameYVal")) document.getElementById("nameYVal").textContent = "39.5%";
+      if (document.getElementById("nameSizeVal")) document.getElementById("nameSizeVal").textContent = "80%";
+      if (document.getElementById("awardXVal")) document.getElementById("awardXVal").textContent = "42.5%";
+      if (document.getElementById("awardYVal")) document.getElementById("awardYVal").textContent = "47.5%";
+      if (document.getElementById("ageXVal")) document.getElementById("ageXVal").textContent = "75.0%";
+      if (document.getElementById("ageYVal")) document.getElementById("ageYVal").textContent = "47.5%";
+      if (document.getElementById("metaSizeVal")) document.getElementById("metaSizeVal").textContent = "90%";
+      if (currentRunner) renderCertificate(currentRunner);
+      showToast("รีเซ็ตตำแหน่งและขนาดตัวอักษรกลับเป็นค่าเริ่มต้นแล้ว", "↺");
+    }
+
+    // ==========================================
+    // 4. ระบบค้นหารายชื่อจาก Google Sheets จริง (JSONP)
+    // ==========================================
+    function updateConnectionStatus() {
+      const statusText = document.getElementById("statusText");
+      const statusDot = document.getElementById("statusDot");
+      if (!statusText || !statusDot) return;
+
+      if (appsScriptUrl && appsScriptUrl.startsWith("http")) {
+        statusDot.className = "inline-block w-2 h-2 rounded-full bg-emerald-500";
+        statusText.textContent = "เชื่อมต่อฐานข้อมูล Google Sheets พร้อมใช้งานแล้ว — พิมพ์ชื่อ-นามสกุลเพื่อค้นหา";
+      } else {
+        statusDot.className = "inline-block w-2 h-2 rounded-full bg-amber-500";
+        statusText.textContent = "พิมพ์ชื่อ-นามสกุลเพื่อค้นหารายชื่อผู้เข้าร่วมกิจกรรม";
+      }
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearBtn").classList.add("hidden");
+      document.getElementById("resultList").innerHTML = "";
+      lastSearchResults = [];
+      updateConnectionStatus();
+    }
+
+    function searchParticipant() {
+      const inputEl = document.getElementById("searchInput");
+      const query = inputEl.value.trim();
+      const clearBtn = document.getElementById("clearBtn");
+      const statusText = document.getElementById("statusText");
+      const statusDot = document.getElementById("statusDot");
+
+      if (query.length > 0) {
+        clearBtn.classList.remove("hidden");
+      } else {
+        clearBtn.classList.add("hidden");
+        document.getElementById("resultList").innerHTML = "";
+        updateConnectionStatus();
+        return;
+      }
+
+      if (!appsScriptUrl || !appsScriptUrl.startsWith("http")) {
+        statusDot.className = "inline-block w-2 h-2 rounded-full bg-rose-500";
+        statusText.textContent = "ยังไม่ได้ตั้งค่า URL ฐานข้อมูล Google Apps Script";
+        showToast("ไม่พบ URL ฐานข้อมูล กรุณาตรวจสอบค่าเริ่มต้นในโค้ด", "⚠️");
+        return;
+      }
+
+      statusDot.className = "inline-block w-2 h-2 rounded-full bg-indigo-500 animate-ping";
+      statusText.textContent = `กำลังค้นหา "${query}" จากฐานข้อมูล Google Sheets...`;
+      document.getElementById("resultList").innerHTML = "";
+
+      const callbackName = "jsonp_cb_" + Math.round(100000 * Math.random()) + "_" + Date.now();
+      const script = document.createElement("script");
+
+      window[callbackName] = function(response) {
+        try {
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+
+          if (response && response.status === "success" && Array.isArray(response.data) && response.data.length > 0) {
+            statusDot.className = "inline-block w-2 h-2 rounded-full bg-emerald-500";
+            statusText.textContent = `พบข้อมูลที่ตรงกัน ${response.data.length} รายการ`;
+            lastSearchResults = response.data;
+            renderResultCards(response.data);
+            selectRunner(response.data[0], false);
+          } else {
+            statusDot.className = "inline-block w-2 h-2 rounded-full bg-amber-500";
+            statusText.textContent = `ไม่พบรายชื่อ "${query}" ในฐานข้อมูล กรุณาตรวจสอบตัวสะกดอีกครั้ง`;
+            lastSearchResults = [];
+            document.getElementById("resultList").innerHTML = "";
+          }
+        } catch (err) {
+          statusDot.className = "inline-block w-2 h-2 rounded-full bg-rose-500";
+          statusText.textContent = "เกิดข้อผิดพลาดในการประมวลผลข้อมูลจากฐานข้อมูล";
+        }
+      };
+
+      script.onerror = function() {
+        delete window[callbackName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+        statusDot.className = "inline-block w-2 h-2 rounded-full bg-rose-500";
+        statusText.textContent = "ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบ URL หรือสิทธิ์การเข้าถึง (Anyone)";
+      };
+
+      const separator = appsScriptUrl.includes("?") ? "&" : "?";
+      script.src = `${appsScriptUrl}${separator}q=${encodeURIComponent(query)}&callback=${encodeURIComponent(callbackName)}`;
+      document.body.appendChild(script);
+    }
+
+    // แสดงการ์ดรายชื่อที่ค้นพบ
+    function renderResultCards(items) {
+      const container = document.getElementById("resultList");
+      container.innerHTML = "";
+
+      items.forEach((item, index) => {
+        const fullName = item.fullname || item.name || item["ชื่อ-นามสกุล"] || "ไม่ระบุชื่อ";
+        const bib = String(item.bib || item.number || item["BIB"] || "").trim();
+        const rawCategory = String(item.category || item.ageGroup || item["กลุ่มอายุ"] || item["ประเภท"] || "").trim();
+        const rawAward = String(item.award || item.rank || item["รางวัล"] || "").trim();
+
+        const showBib = bib && bib !== "-";
+        const category = /ต่ำกว่า\s*10\s*ปี\s*หญิง/.test(rawCategory) ? "" : rawCategory;
+        const award = /รองชนะเลิศอันดับ\s*1/.test(rawAward) ? "" : rawAward;
+
+        const metaParts = [];
+        if (showBib) metaParts.push(`<span>BIB: <strong class="text-indigo-700">${escapeHtml(bib)}</strong></span>`);
+        if (category) metaParts.push(`<span>${escapeHtml(category)}</span>`);
+        if (award) metaParts.push(`<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">${escapeHtml(award)}</span>`);
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 bg-white hover:bg-indigo-50/40 transition shadow-sm flex items-center justify-between gap-3 cursor-pointer group";
+        card.onclick = () => selectRunner(item, true);
+
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 text-sm sm:text-base truncate group-hover:text-indigo-700">
+              ${escapeHtml(fullName)}
+            </div>
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              ${metaParts.length > 0 ? metaParts.join('<span>•</span>') : '<span>ผู้เข้าร่วมกิจกรรม กุดแฮด DINO RUN 2026</span>'}
+            </div>
+          </div>
+          <span class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white text-xs font-bold transition">
+            เลือกใบนี้ →
+          </span>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // เลือกผู้เข้าร่วมเพื่อแสดงบนใบเกียรติบัตร
+    function selectRunner(item, scrollToPreview = true) {
+      currentRunner = item;
+
+      const fullName = item.fullname || item.name || item["ชื่อ-นามสกุล"] || "ไม่ระบุชื่อ";
+      const bib = String(item.bib || item.number || item["BIB"] || "").trim();
+      const rawCategory = String(item.category || item.ageGroup || item["กลุ่มอายุ"] || item["ประเภท"] || "").trim();
+      const rawAward = String(item.award || item.rank || item["รางวัล"] || "").trim();
+
+      const showBib = bib && bib !== "-";
+      const category = /ต่ำกว่า\s*10\s*ปี\s*หญิง/.test(rawCategory) ? "" : rawCategory;
+      const award = /รองชนะเลิศอันดับ\s*1/.test(rawAward) ? "" : rawAward;
+
+      // สลับเทมเพลตอัตโนมัติตามประเภทผู้ได้รับรางวัล (หากมีข้อมูลรางวัล)
+      const autoTemplateIdx = award ? 1 : 0;
+      if (autoTemplateIdx !== activeTemplateIndex) {
+        switchCertificateTemplate(autoTemplateIdx);
+      }
+
+      document.getElementById("previewRunnerName").textContent = fullName;
+      const metaText = [
+        showBib ? `BIB: ${bib}` : "",
+        category ? `รุ่น/กลุ่มอายุ: ${category}` : "",
+        award ? `รางวัล: ${award}` : ""
+      ].filter(Boolean).join(" • ") || "ผู้เข้าร่วมกิจกรรม กุดแฮด DINO RUN 2026";
+      document.getElementById("previewRunnerMeta").textContent = metaText;
+
+      const previewSection = document.getElementById("previewSection");
+      previewSection.classList.remove("hidden");
+
+      renderCertificate(item);
+
+      if (scrollToPreview) {
+        previewSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    // ==========================================
+    // 5. วาดใบเกียรติบัตรลงบน Canvas และดาวน์โหลด
+    // ==========================================
+    function syncCanvasToPreviewImage() {
+      const canvas = document.getElementById("certCanvas");
+      const previewImg = document.getElementById("certPreviewImg");
+      if (!canvas || !previewImg) return;
+
+      try {
+        const dataUrl = canvas.toDataURL("image/png");
+        previewImg.src = dataUrl;
+        previewImg.classList.remove("hidden");
+        canvas.classList.add("hidden");
+      } catch (err) {
+        // กรณีภาพติด CORS ให้แสดง Canvas ไว้ตามปกติ
+        previewImg.classList.add("hidden");
+        canvas.classList.remove("hidden");
+      }
+    }
+
+    function openImageModal() {
+      const modal = document.getElementById("mobileSaveModal");
+      const modalImg = document.getElementById("modalCertImg");
+      const previewImg = document.getElementById("certPreviewImg");
+      const canvas = document.getElementById("certCanvas");
+      if (!modal || !modalImg) return;
+
+      if (previewImg && previewImg.src && !previewImg.classList.contains("hidden")) {
+        modalImg.src = previewImg.src;
+      } else if (canvas) {
+        try {
+          modalImg.src = canvas.toDataURL("image/png");
+        } catch (e) {
+          showToast("ไม่สามารถเปิดภาพเต็มจอได้ กรุณาตรวจสอบภาพพื้นหลัง", "⚠️");
+          return;
+        }
+      }
+      modal.classList.remove("hidden");
+    }
+
+    function closeImageModal() {
+      const modal = document.getElementById("mobileSaveModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function renderCertificate(runner) {
+      const canvas = document.getElementById("certCanvas");
+      const placeholder = document.getElementById("noBgPlaceholder");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const bgImg = customBgImage || templateImages[activeTemplateIndex] || defaultTemplateImage;
+
+      const fullName = String(runner.fullname || runner.name || runner["ชื่อ-นามสกุล"] || "").trim();
+      const rawCategory = String(runner.category || runner.ageGroup || runner["กลุ่มอายุ"] || runner["ประเภท"] || "").trim();
+      const rawAward = String(runner.award || runner.rank || runner["รางวัล"] || "").trim();
+
+      const category = /ต่ำกว่า\s*10\s*ปี\s*หญิง/.test(rawCategory) ? "" : rawCategory;
+      const award = /รองชนะเลิศอันดับ\s*1/.test(rawAward) ? "" : rawAward;
+
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        if (placeholder) placeholder.classList.add("hidden");
+
+        canvas.width = bgImg.naturalWidth;
+        canvas.height = bgImg.naturalHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+      } else {
+        // วาดเทมเพลตสำรองสวยงามกรณีภาพพื้นหลังกำลังโหลดหรือยังไม่ได้ตั้งค่า
+        if (placeholder) placeholder.classList.add("hidden");
+        canvas.width = 1600;
+        canvas.height = 1131;
+
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, "#fffbeb");
+        grad.addColorStop(0.5, "#ffffff");
+        grad.addColorStop(1, "#eef2ff");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // กรอบตกแต่ง
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 14;
+        ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+        ctx.strokeStyle = "#312e81";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(64, 64, canvas.width - 128, canvas.height - 128);
+
+        ctx.fillStyle = "#1e1b4b";
+        ctx.textAlign = "center";
+        ctx.font = "bold 46px 'Prompt', sans-serif";
+        ctx.fillText("เกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า", canvas.width / 2, canvas.height * 0.28);
+
+        ctx.fillStyle = "#4338ca";
+        ctx.font = "600 32px 'Prompt', sans-serif";
+        ctx.fillText("ได้เข้าร่วมกิจกรรมเดิน-วิ่งเพื่อสุขภาพ “กุดแฮด DINO RUN 2026”", canvas.width / 2, canvas.height * 0.62);
+      }
+
+      // วาดชื่อ-นามสกุล
+      const baseNameFontSize = Math.round(canvas.width * 0.032 * (textSettings.sizeScale / 100));
+      ctx.save();
+      ctx.font = `700 ${baseNameFontSize}px 'Sarabun', 'Prompt', sans-serif`;
+      ctx.fillStyle = textSettings.color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      // ปรับขนาดอัตโนมัติหากชื่อยาวเกิน 82% ของความกว้างภาพ
+      let currentFontSize = baseNameFontSize;
+      while (ctx.measureText(fullName).width > canvas.width * 0.82 && currentFontSize > 18) {
+        currentFontSize -= 2;
+        ctx.font = `700 ${currentFontSize}px 'Sarabun', 'Prompt', sans-serif`;
+      }
+
+      const nameX = canvas.width * 0.5;
+      const nameY = canvas.height * (textSettings.yPercent / 100);
+      ctx.fillText(fullName, nameX, nameY);
+      ctx.restore();
+
+      // วาดรางวัลและกลุ่มอายุ (เฉพาะเทมเพลตที่ 2 หรือเมื่อมีข้อมูล)
+      const baseMetaFontSize = Math.round(canvas.width * 0.0225 * (textSettings.metaSizeScale / 100));
+      ctx.save();
+      ctx.font = `700 ${baseMetaFontSize}px 'Sarabun', 'Prompt', sans-serif`;
+      ctx.fillStyle = textSettings.color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (award && activeTemplateIndex === 1) {
+        const awardX = canvas.width * (textSettings.awardXPercent / 100);
+        const awardY = canvas.height * (textSettings.awardYPercent / 100);
+        ctx.fillText(award, awardX, awardY);
+      }
+
+      if (category && activeTemplateIndex === 1) {
+        const ageX = canvas.width * (textSettings.ageXPercent / 100);
+        const ageY = canvas.height * (textSettings.ageYPercent / 100);
+        ctx.fillText(category, ageX, ageY);
+      }
+      ctx.restore();
+
+      // แปลงผลลัพธ์เป็นรูปภาพจริงเพื่อให้มือถือแตะค้างเพื่อบันทึกได้ทันที
+      syncCanvasToPreviewImage();
+    }
+
+    function downloadCertificate() {
+      if (!currentRunner) {
+        showToast("กรุณาค้นหาและเลือกรายชื่อก่อนดาวน์โหลด", "⚠️");
+        return;
+      }
+
+      const canvas = document.getElementById("certCanvas");
+      const fullName = String(currentRunner.fullname || currentRunner.name || currentRunner["ชื่อ-นามสกุล"] || "certificate").trim();
+      const safeFileName = `เกียรติบัตร_DINORUN2026_${fullName.replace(/[\\/:*?"<>|]/g, "_")}.png`;
+
+      try {
+        const dataUrl = canvas.toDataURL("image/png");
+        const isInAppBrowser = /Line|FBAN|FBAV|Instagram/i.test(navigator.userAgent || "");
+
+        const link = document.createElement("a");
+        link.download = safeFileName;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        if (isInAppBrowser) {
+          openImageModal();
+          showToast("หากไฟล์ไม่เริ่มโหลดอัตโนมัติ ให้แตะค้างที่รูปภาพเพื่อบันทึกลงมือถือ", "📱");
+        } else {
+          showToast(`ดาวน์โหลดเกียรติบัตรของ "${fullName}" เรียบร้อยแล้ว!`, "🎉");
+        }
+      } catch (err) {
+        showToast("ไม่สามารถส่งออกรูปภาพได้เนื่องจากข้อจำกัด Cross-Origin ของลิงก์ภาพ กรุณาอัปโหลดไฟล์ภาพจากเครื่องในเมนูตั้งค่า", "⚠️");
+      }
+    }
+
+    // ==========================================
+    // 6. เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บ
+    // ==========================================
+    window.addEventListener("DOMContentLoaded", () => {
+      updateConnectionStatus();
+      initCertificateBackground();
+    });
+  </script>
+</body>
+</html>
